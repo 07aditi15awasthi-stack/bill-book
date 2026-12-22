@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bill Book</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { --ink: #10231f; --bg: #f2f6f5; --paper: #fff; --line: #cfdad7; --green: #0f766e; --muted: #5a6b67; --amber: #fde68a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.4; padding-bottom: 90px; }
+  .top { background: var(--green); color: #fff; padding: 14px 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; position: sticky; top: 0; z-index: 3; }
+  main { max-width: 520px; margin: 0 auto; padding: 12px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  h2, h3 { margin: 0 0 8px; }
+  h3 { font-size: 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+  input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; font-size: 16px; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+  button.wide { width: 100%; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 12px; text-align: left; }
+  .chip small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .line { display: grid; grid-template-columns: 1fr 64px 84px 40px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .irow { display: grid; grid-template-columns: 1fr 90px 40px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .line input, .irow input { margin: 0; padding: 8px; text-align: right; }
+  .lname small { display: block; color: var(--muted); font-size: 12px; }
+  .lt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .x { min-height: 36px; padding: 0; color: #b42318; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .trow { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .grand { font-size: 22px; font-weight: 800; border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 8px; }
+  .receipt hr { border: 0; border-top: 1px dashed var(--muted); margin: 10px 0; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--paper); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .tabs button { flex: 1; border: 0; border-radius: 0; min-height: 56px; background: transparent; font-weight: 600; color: var(--muted); }
+  .tabs button.on { color: var(--green); box-shadow: inset 0 3px 0 var(--green); background: #eef7f5; }
+  #qrBox { text-align: center; margin: 14px 0 4px; }
+  #qr { width: 220px; height: 220px; max-width: 100%; image-rendering: pixelated; border: 1px solid var(--line); }
+  .qrnote { margin: 8px 0 0; font-size: 14px; }
+  details { text-align: left; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  code { word-break: break-all; }
+  .trow > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .trow > span:last-child { flex-shrink: 0; margin-left: 12px; }
+  .lname, .chip { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .day { display: flex; justify-content: space-between; font-weight: 700; margin: 16px 2px 6px; font-variant-numeric: tabular-nums; }
+  .brow { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; padding: 10px 12px; font-variant-numeric: tabular-nums; }
+  .brow small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+  <div class="top" id="shopTitle">Bill Book</div>
+  <main id="view"></main>
+  <nav class="tabs">
+    <button data-v="bill" onclick="go('bill')">Bill</button>
+    <button data-v="history" onclick="go('history')">History</button>
+    <button data-v="items" onclick="go('items')">Items</button>
+    <button data-v="shop" onclick="go('shop')">Shop</button>
+  </nav>
+
+  <script src="libs/qrcode.min.js"></script>
+  <script>
+    // ----- Data: everything lives in the phone's own storage (works offline) -----
+    // db.items[i] = { id, name, pricePaise }   (money is kept in paise: 1 rupee = 100 paise, so no decimal mistakes)
+    const KEY = "billbook-data";
+    const blank = () => ({ shop: { name: "", upi: "", tax: 0 }, items: [], bills: [], nextNo: 101 });
+    let db = blank();
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.shop) db = d; } catch (e) {}
+
+    function save() {
+      try { db.draft = draft; localStorage.setItem(KEY, JSON.stringify(db)); }
+      catch (e) { alert("Could not save on this device."); }
+    }
+
+    let view = "bill";
+    let lastBill = null;
+    let receiptFrom = "bill";      // "bill" after saving, "history" when opened from the list
+    // the bill being made right now (also saved, so a refresh does not lose it)
+    let draft = db.draft && Array.isArray(db.draft.lines) ? db.draft : newDraft();
+    function newDraft() { return { customer: "", lines: [], discount: 0, tax: db.shop.tax || 0 }; }
+
+    const money = p => "\u20B9" + (p / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const $ = id => document.getElementById(id);
+
+    // ----- The maths. Same steps you would do by hand: subtotal, minus discount, plus tax -----
+    function calc(lines, discountRupees, taxPct) {
+      const subtotal = lines.reduce((s, l) => s + Math.round(l.qty * l.pricePaise), 0);
+      const disc = Math.min(Math.round(discountRupees * 100), subtotal);
+      const taxable = subtotal - disc;
+      const tax = Math.round(taxable * taxPct / 100);
+      return { subtotal, disc, tax, total: taxable + tax };
+    }
+
+    function totalsHTML(t, taxPct) {
+      return `
+        <div class="trow"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+        <div class="trow"><span>Discount</span><span>- ${money(t.disc)}</span></div>
+        <div class="trow"><span>Tax (${taxPct}%)</span><span>${money(t.tax)}</span></div>
+        <div class="trow grand"><span>Total</span><span>${money(t.total)}</span></div>`;
+    }
+
+    // ----- Screens -----
+    function go(v) {
+      view = v;
+      document.querySelectorAll(".tabs button").forEach(b =>
+        b.classList.toggle("on", b.dataset.v === v || (v === "receipt" && b.dataset.v === receiptFrom)));
+      $("shopTitle").textContent = db.shop.name || "Bill Book";
+      if (v === "bill") renderBill();
+      else if (v === "history") renderHistory();
+      else if (v === "items") renderItems();
+      else if (v === "shop") renderShop();
+      else renderReceipt();
+      window.scrollTo(0, 0);
+    }
+
+    // ----- Step 2: make a bill -----
+    function renderBill() {
+      if (!db.items.length) {
+        $("view").innerHTML = `<div class="card"><p>Add your items and prices first.</p>
+          <button class="primary wide" onclick="go('items')">Add items</button></div>`;
+        return;
+      }
+      $("view").innerHTML = `
+        <div class="card">
+          <label>Customer (optional)
+            <input value="${esc(draft.customer)}" oninput="setCustomer(this.value)"></label>
+          <p class="hint">Tap an item to add it. Tap again for one more.</p>
+          <div class="chips">
+            ${db.items.map((it, i) => `<button class="chip" onclick="addLine(${i})">${esc(it.name)}<small>${money(it.pricePaise)}</small></button>`).join("")}
+          </div>
+        </div>
+        <div class="card" id="lines"></div>
+        <div class="card">
+          <div class="row2">
+            <label>Discount (rupees)
+              <input inputmode="decimal" value="${draft.discount || ""}" oninput="setDiscount(this.value)"></label>
+            <label>Tax %
+              <input inputmode="decimal" value="${draft.tax || ""}" oninput="setTax(this.value)"></label>
+          </div>
+          <div id="totals"></div>
+        </div>
+        <button class="primary wide" onclick="saveBill()">Save bill</button>
+        <p class="hint" style="text-align:center;margin-top:10px">${db.bills.length} bill(s) saved on this phone</p>`;
+      drawLines();
+    }
+
+    function drawLines() {
+      const el = $("lines");
+      if (!draft.lines.length) {
+        el.innerHTML = `<p class="hint">No items in this bill yet.</p>`;
+      } else {
+        el.innerHTML = draft.lines.map((l, i) => `
+          <div class="line">
+            <div class="lname">${esc(l.name)}<small>${money(l.pricePaise)} each</small></div>
+            <input inputmode="decimal" value="${l.qty}" oninput="setQty(${i}, this.value)" aria-label="Quantity">
+            <div class="lt" id="lt${i}">${money(Math.round(l.qty * l.pricePaise))}</div>
+            <button class="x" onclick="removeLine(${i})" aria-label="Remove">x</button>
+          </div>`).join("");
+      }
+      refreshTotals();
+    }
+
+    // These only change the numbers on screen. They do not redraw the inputs, so typing never loses focus.
+    function refreshTotals() {
+      $("totals").innerHTML = totalsHTML(calc(draft.lines, draft.discount, draft.tax), draft.tax);
+      save();
+    }
+
+    function addLine(i) {
+      const it = db.items[i];
+      const found = draft.lines.find(l => l.id === it.id);
+      if (found) found.qty = Number(found.qty) + 1;
+      else draft.lines.push({ id: it.id, name: it.name, pricePaise: it.pricePaise, qty: 1 });
+      drawLines();
+    }
+
+    function setQty(i, v) {
+      draft.lines[i].qty = Number(v) || 0;
+      $("lt" + i).textContent = money(Math.round(draft.lines[i].qty * draft.lines[i].pricePaise));
+      refreshTotals();
+    }
+
+    function setCustomer(v) { draft.customer = v; save(); }
+    function removeLine(i) { draft.lines.splice(i, 1); drawLines(); }
+    function setDiscount(v) { draft.discount = Math.max(0, Number(v) || 0); refreshTotals(); }
+    function setTax(v) { draft.tax = Math.max(0, Number(v) || 0); refreshTotals(); }
+
+    function saveBill() {
+      const lines = draft.lines.filter(l => l.qty > 0).map(l => ({ name: l.name, pricePaise: l.pricePaise, qty: l.qty }));
+      if (!lines.length) { alert("Add at least one item."); return; }
+      const t = calc(lines, draft.discount, draft.tax);
+      lastBill = { no: db.nextNo++, date: new Date().toISOString(), customer: draft.customer.trim(), lines, taxPct: draft.tax, ...t };
+      db.bills.unshift(lastBill);
+      draft = newDraft();
+      save();
+      receiptFrom = "bill";
+      go("receipt");
+    }
+
+    function renderReceipt() {
+      const b = lastBill;
+      $("view").innerHTML = `
+        <div class="card receipt">
+          <h2>${esc(db.shop.name || "My Shop")}</h2>
+          <p class="hint">Bill #${b.no}, ${new Date(b.date).toLocaleString("en-IN")}${b.customer ? ", " + esc(b.customer) : ""}</p>
+          ${b.lines.map(l => `<div class="trow"><span>${esc(l.name)} ${l.qty} x ${money(l.pricePaise)}</span><span>${money(Math.round(l.qty * l.pricePaise))}</span></div>`).join("")}
+          <hr>
+          ${totalsHTML(b, b.taxPct)}
+          <div id="qrBox"></div>
+        </div>
+        <button class="primary wide" onclick="shareBill(lastBill)">Share bill as image</button>
+        <p class="hint" style="margin-top:8px">On a phone this opens WhatsApp and other apps. On a laptop it saves a PNG file.</p>
+        <button class="wide" onclick="go('bill')">New bill</button>
+        ${receiptFrom === "history" ? `<button class="wide" style="margin-top:8px" onclick="go('history')">Back to history</button>` : ""}`;
+      showQR(b);
+    }
+
+    // ----- Step 3: UPI payment QR -----
+    // A UPI payment link looks like: upi://pay?pa=shop@bank&pn=Shop&am=288.75&cu=INR&tn=Bill 101
+    // pa = who gets the money, pn = name, am = amount, cu = currency, tn = note
+    function upiLink(b, upi) {
+      return "upi://pay?pa=" + upi +
+             "&pn=" + encodeURIComponent(db.shop.name || "Shop") +
+             "&am=" + (b.total / 100).toFixed(2) +
+             "&cu=INR&tn=" + encodeURIComponent("Bill " + b.no);
+    }
+
+    function showQR(b) {
+      const box = $("qrBox");
+      const upi = (db.shop.upi || "").trim();
+      if (!/^[\w.\-]{2,}@[A-Za-z0-9]{2,}$/.test(upi)) {
+        box.innerHTML = `<p class="hint">Add your UPI ID in the Shop tab to show a payment QR here.</p>`;
+        return;
+      }
+      if (b.total <= 0) { box.innerHTML = `<p class="hint">Total is zero, so there is nothing to pay.</p>`; return; }
+      if (typeof qrcode === "undefined") {
+        box.innerHTML = `<p class="hint">QR library not found. Put qrcode.min.js inside the libs folder.</p>`;
+        return;
+      }
+      const link = upiLink(b, upi);
+      box.innerHTML = `<canvas id="qr"></canvas>
+        <p class="qrnote">Scan with any UPI app to pay <b>${money(b.total)}</b></p>
+        <details><summary>Payment link</summary><code>${esc(link)}</code></details>`;
+      drawQR($("qr"), link);
+    }
+
+    // The library tells us which squares of the QR are dark. We paint them on a canvas ourselves.
+    function drawQR(canvas, text) {
+      const qr = qrcode(0, "M");     // 0 = pick the smallest size that fits, "M" = medium error correction
+      qr.addData(text);
+      qr.make();
+      const n = qr.getModuleCount(), cell = 6, margin = 4;
+      const size = (n + margin * 2) * cell;
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#000";
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+        }
+      }
+    }
+
+    // ----- Step 4: share the bill as an image -----
+    // The payment link for a bill, or null if there is no valid UPI ID / library / amount
+    function payLink(b) {
+      const upi = (db.shop.upi || "").trim();
+      if (!/^[\w.\-]{2,}@[A-Za-z0-9]{2,}$/.test(upi) || b.total <= 0 || typeof qrcode === "undefined") return null;
+      return upiLink(b, upi);
+    }
+
+    // Draws the whole bill on a canvas (a canvas is a blank picture we can paint on)
+    function makeBillImage(b) {
+      const W = 600, PAD = 32, S = 2;                 // S = 2 makes the picture sharper
+      const link = payLink(b);
+      const after = 168 + b.lines.length * 34;        // y position just below the item rows
+      const H = (link ? after + 150 + 240 + 28 + 44 : after + 116 + 44) + 28;
+      const INK = "#10231f", MUTED = "#5a6b67", LINE = "#cfdad7";
+      const FONT = '"Segoe UI", Roboto, Arial, sans-serif';
+
+      const c = document.createElement("canvas");
+      c.width = W * S;
+      c.height = H * S;
+      const ctx = c.getContext("2d");
+      ctx.scale(S, S);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, W, H);
+
+      const text = (t, x, y, size, weight, color, align) => {
+        ctx.font = weight + " " + size + "px " + FONT;
+        ctx.fillStyle = color;
+        ctx.textAlign = align || "left";
+        ctx.fillText(t, x, y);
+      };
+      const fit = (t, max, size, weight) => {         // cut long names so they never run over the price
+        ctx.font = weight + " " + size + "px " + FONT;
+        if (ctx.measureText(t).width <= max) return t;
+        while (t.length > 1 && ctx.measureText(t + "\u2026").width > max) t = t.slice(0, -1);
+        return t + "\u2026";
+      };
+      const rule = y => { ctx.fillStyle = LINE; ctx.fillRect(PAD, y, W - PAD * 2, 1); };
+
+      text(fit(db.shop.name || "My Shop", W - PAD * 2, 30, 700), PAD, 60, 30, 700, "#0f766e");
+      text("Bill #" + b.no + ",  " + new Date(b.date).toLocaleString("en-IN"), PAD, 90, 15, 400, MUTED);
+      if (b.customer) text(fit("Customer: " + b.customer, W - PAD * 2, 15, 400), PAD, 114, 15, 400, MUTED);
+      rule(134);
+
+      let y = 168;
+      b.lines.forEach(l => {
+        const suffix = "   " + l.qty + " x " + money(l.pricePaise);
+        ctx.font = "400 17px " + FONT;
+        const suffixWidth = ctx.measureText(suffix).width;
+        text(fit(l.name, 400 - suffixWidth, 17, 400) + suffix, PAD, y, 17, 400, INK);
+        text(money(Math.round(l.qty * l.pricePaise)), W - PAD, y, 17, 600, INK, "right");
+        y += 34;
+      });
+      rule(y - 14);
+
+      const row = (label, value, yy) => {
+        text(label, PAD, yy, 16, 400, INK);
+        text(value, W - PAD, yy, 16, 400, INK, "right");
+      };
+      row("Subtotal", money(b.subtotal), y + 14);
+      row("Discount", "- " + money(b.disc), y + 42);
+      row("Tax (" + b.taxPct + "%)", money(b.tax), y + 70);
+      rule(y + 84);
+      text("Total", PAD, y + 116, 26, 800, INK);
+      text(money(b.total), W - PAD, y + 116, 26, 800, INK, "right");
+
+      let last = y + 116;
+      if (link) {
+        const q = document.createElement("canvas");
+        drawQR(q, link);
+        ctx.imageSmoothingEnabled = false;            // keep the QR squares sharp
+        ctx.drawImage(q, (W - 240) / 2, y + 150, 240, 240);
+        text("Scan with any UPI app to pay " + money(b.total), W / 2, y + 150 + 240 + 28, 15, 600, INK, "center");
+        last = y + 150 + 240 + 28;
+      }
+      text("Thank you! Visit again.", W / 2, last + 44, 14, 400, MUTED, "center");
+      return c;
+    }
+
+    // Phone: opens the share sheet (WhatsApp etc). Laptop or no share support: downloads the PNG.
+    async function shareBill(b) {
+      const blob = await new Promise(r => makeBillImage(b).toBlob(r, "image/png"));
+      const file = new File([blob], "bill-" + b.no + ".png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Bill #" + b.no });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;        // the person closed the share sheet
+        }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+    }
+
+    // ----- Step 5: bill history and daily total -----
+    // "2026-11-13" style key for the day a bill was made (in the phone's own time zone)
+    function dayKey(iso) {
+      const d = new Date(iso);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function renderHistory() {
+      if (!db.bills.length) {
+        $("view").innerHTML = `<div class="card"><p>No bills yet. Save a bill and it will show up here.</p></div>`;
+        return;
+      }
+      // Put every bill in its day's box and add up that day's total (in paise, so it is exact)
+      const groups = {};
+      db.bills.forEach((b, i) => {
+        const g = groups[dayKey(b.date)] = groups[dayKey(b.date)] || { total: 0, idx: [] };
+        g.total += b.total;
+        g.idx.push(i);
+      });
+      const today = groups[dayKey(new Date().toISOString())] || { total: 0, idx: [] };
+      const days = Object.keys(groups).sort().reverse();       // newest day first
+
+      $("view").innerHTML = `
+        <div class="card">
+          <p class="hint">Today's sales</p>
+          <div class="big">${money(today.total)}</div>
+          <p class="hint" style="margin:4px 0 0">${today.idx.length} bill(s)</p>
+        </div>
+        ${days.map(k => `
+          <div class="day">
+            <span>${new Date(k + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
+            <span>${money(groups[k].total)}</span>
+          </div>
+          ${groups[k].idx.map(i => {
+            const b = db.bills[i];
+            const time = new Date(b.date).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+            return `<button class="brow" onclick="openBill(${i})">
+              <span>#${b.no}, ${time}${b.customer ? `<small>${esc(b.customer)}</small>` : ""}</span>
+              <b>${money(b.total)}</b></button>`;
+          }).join("")}`).join("")}`;
+    }
+
+    function openBill(i) {
+      lastBill = db.bills[i];
+      receiptFrom = "history";
+      go("receipt");
+    }
+
+    // ----- Step 1: items and prices -----
+    function renderItems() {
+      $("view").innerHTML = `
+        <div class="card">
+          <h3>Add an item</h3>
+          <label>Name <input id="iname" placeholder="Rice (1 kg)"></label>
+          <label>Price (rupees) <input id="iprice" inputmode="decimal" placeholder="60"></label>
+          <button class="primary wide" onclick="addItem()">Add item</button>
+        </div>
+        <div class="card">
+          <h3>Your items</h3>
+          ${db.items.length ? db.items.map((it, i) => `
+            <div class="irow">
+              <div class="lname">${esc(it.name)}</div>
+              <input inputmode="decimal" value="${it.pricePaise / 100}" onchange="setPrice(${i}, this.value)" aria-label="Price">
+              <button class="x" onclick="delItem(${i})" aria-label="Delete">x</button>
+            </div>`).join("") : `<p class="hint">No items yet.</p><button onclick="sampleItems()">Add 5 sample items</button>`}
+        </div>`;
+    }
+
+    function addItem() {
+      const name = $("iname").value.trim();
+      const price = Number($("iprice").value);
+      if (!name) { alert("Write the item name."); return; }
+      if (!(price >= 0) || $("iprice").value.trim() === "") { alert("Write a price, like 60 or 12.50"); return; }
+      db.items.push({ id: Date.now() + Math.random(), name, pricePaise: Math.round(price * 100) });
+      save();
+      renderItems();
+    }
+
+    function setPrice(i, v) {
+      const p = Number(v);
+      if (p >= 0) { db.items[i].pricePaise = Math.round(p * 100); save(); }
+    }
+
+    function delItem(i) {
+      if (confirm("Delete " + db.items[i].name + "? Old bills stay as they are.")) {
+        db.items.splice(i, 1);
+        save();
+        renderItems();
+      }
+    }
+
+    function sampleItems() {
+      [["Rice (1 kg)", 60], ["Oil (1 L)", 165], ["Sugar (1 kg)", 45], ["Tea (250 g)", 120], ["Biscuits (pack)", 10]]
+        .forEach(([name, price]) => db.items.push({ id: Date.now() + Math.random(), name, pricePaise: price * 100 }));
+      save();
+      renderItems();
+    }
+
+    // ----- Step 1: shop profile -----
+    function renderShop() {
+      $("view").innerHTML = `
+        <div class="card">
+          <label>Shop name <input value="${esc(db.shop.name)}" oninput="setShop('name', this.value)"></label>
+          <label>UPI ID (for the payment QR code)
+            <input value="${esc(db.shop.upi)}" placeholder="shopname@bank" autocapitalize="off" oninput="setShop('upi', this.value)"></label>
+          <label>Default tax % for new bills
+            <input inputmode="decimal" value="${db.shop.tax || ""}" oninput="setShop('tax', this.value)"></label>
+        </div>`;
+    }
+
+    function setShop(key, v) {
+      db.shop[key] = key === "tax" ? Math.max(0, Number(v) || 0) : v;
+      save();
+      $("shopTitle").textContent = db.shop.name || "Bill Book";
+    }
+
+    go("bill");
+
+    // Offline + installable: the service worker only works on a real https link (not from a file on the laptop)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
