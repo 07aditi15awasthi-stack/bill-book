@@ -7,7 +7,7 @@ In this project, users can add items, set prices,
 generate bills, and keep track of their daily sales.
 
 LIVE DEMO:
-
+https://07aditi15awasthi-stack.github.io/bill-book/
 
 ## Features
 
